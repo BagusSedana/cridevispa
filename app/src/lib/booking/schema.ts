@@ -19,9 +19,14 @@ export function normalizePhone(input: string): string | null {
   return /^[1-9][0-9]{7,14}$/.test(digits) ? digits : null
 }
 
-/** True when date+time (WITA) is in the future and inside 07:00–22:00. */
+/** True when date+time (WITA) is a real calendar slot, in the future and inside 07:00–22:00. */
 export function isBookableSlot(date: string, time: string, now: Date = new Date()): boolean {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !/^\d{2}:\d{2}$/.test(time)) return false
+  // JS Date silently rolls 2026-02-31 over to March 3 and 07:75 to 08:15; the database would reject them (500), so refuse here.
+  const [y, m, d] = date.split('-').map(Number)
+  const [hh, mm] = time.split(':').map(Number)
+  const cal = new Date(Date.UTC(y, m - 1, d))
+  if (cal.getUTCFullYear() !== y || cal.getUTCMonth() !== m - 1 || cal.getUTCDate() !== d || hh > 23 || mm > 59) return false
   if (time < OPEN_TIME || time > LAST_BOOKING_TIME) return false
   const slot = new Date(`${date}T${time}:00${WITA_OFFSET}`)
   return !Number.isNaN(slot.getTime()) && slot.getTime() > now.getTime()

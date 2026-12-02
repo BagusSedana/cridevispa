@@ -1,3 +1,4 @@
+import { requireAdmin } from '@/lib/auth'
 import Link from 'next/link'
 import { createServerClient } from '@/lib/supabase/server'
 import { formatRupiah } from '@/lib/price'
@@ -9,6 +10,7 @@ import { moveTreatment, saveTreatment, setTreatmentActive } from './actions'
 export const metadata = { title: 'Treatment & Harga · Admin CrideviSPA' }
 
 export default async function TreatmentsPage() {
+  await requireAdmin()
   const db = await createServerClient()
   const { data: categories } = await db
     .from('categories')

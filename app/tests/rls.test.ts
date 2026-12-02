@@ -16,12 +16,15 @@ describe.skipIf(!ready)('row level security (anon key)', () => {
   const slug = `rls-test-draft-${Date.now()}`
   let categoryId = ''
   let inactiveId = ''
+  let inactivePriceId = ''
 
   beforeAll(async () => {
     const cat = await service.from('categories').upsert({ key: 'rls-test', name_id: 'Tes', name_en: 'Test' }, { onConflict: 'key' }).select('id').single()
     categoryId = cat.data!.id
     const t = await service.from('treatments').insert({ category_id: categoryId, name: `Inactive ${Date.now()}`, is_active: false }).select('id').single()
     inactiveId = t.data!.id
+    const p = await service.from('treatment_prices').insert({ treatment_id: inactiveId, duration_minutes: 60, price_idr: 123000 }).select('id').single()
+    inactivePriceId = p.data!.id
     await service.from('articles').insert({ slug, title_id: 'Draft', published: false })
   })
 
@@ -55,5 +58,30 @@ describe.skipIf(!ready)('row level security (anon key)', () => {
   it('does not see inactive treatments', async () => {
     const { data } = await anon.from('treatments').select('id').eq('id', inactiveId)
     expect(data ?? []).toHaveLength(0)
+  })
+  it('does not see prices of inactive treatments', async () => {
+    const { data } = await anon.from('treatment_prices').select('id').eq('id', inactivePriceId)
+    expect(data ?? []).toHaveLength(0)
+  })
+  it('cannot update or delete catalog rows (RLS filters them silently)', async () => {
+    const { data: before } = await service.from('categories').select('name_id').eq('id', categoryId).single()
+    await anon.from('categories').update({ name_id: 'Hacked' }).eq('id', categoryId)
+    await anon.from('categories').delete().eq('id', categoryId)
+    const { data: after } = await service.from('categories').select('name_id').eq('id', categoryId).single()
+    expect(after?.name_id).toBe(before?.name_id)
+  })
+  it('cannot change prices', async () => {
+    const { data: any } = await service.from('treatment_prices').select('id,price_idr').limit(1).single()
+    await anon.from('treatment_prices').update({ price_idr: 1 }).eq('id', any!.id)
+    const { data: after } = await service.from('treatment_prices').select('price_idr').eq('id', any!.id).single()
+    expect(after?.price_idr).toBe(any!.price_idr)
+  })
+  it('cannot read the admins list', async () => {
+    const { data } = await anon.from('admins').select('user_id')
+    expect(data ?? []).toHaveLength(0)
+  })
+  it('cannot upload to the article image bucket', async () => {
+    const { error } = await anon.storage.from('article-images').upload(`covers/rls-test-${Date.now()}.txt`, new Blob(['x'], { type: 'text/plain' }))
+    expect(error).not.toBeNull()
   })
 })

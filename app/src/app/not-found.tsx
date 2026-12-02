@@ -1,9 +1,11 @@
 import { SiteShell } from '@/components/site/SiteShell'
+import { connection } from 'next/server'
 import { waLink } from '@/lib/links'
 
 export const metadata = { title: 'Halaman tidak ditemukan', robots: { index: false } }
 
-export default function NotFound() {
+export default async function NotFound() {
+  await connection() // render per request so the CSP nonce reaches the page scripts
   return (
     <SiteShell lang="id" path="/">
       <div style={{ maxWidth: 640, margin: '0 auto', padding: '80px 16px', textAlign: 'center' }}>

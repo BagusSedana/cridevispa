@@ -3,7 +3,7 @@ import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { requireAdmin } from '@/lib/auth'
 import { createServerClient } from '@/lib/supabase/server'
-import { parseArticleForm, validateCoverFile } from '@/lib/admin/validate'
+import { coverPathFromUrl, parseArticleForm, validateCoverFile } from '@/lib/admin/validate'
 
 export type ActionState = { message: string; ok?: boolean } | null
 
@@ -26,6 +26,12 @@ async function uploadCover(db: Awaited<ReturnType<typeof createServerClient>>, f
   return { url: db.storage.from('article-images').getPublicUrl(path).data.publicUrl }
 }
 
+/** Delete a cover we uploaded, given its public URL. Only touches our bucket; failures are ignored (an orphaned file is harmless). */
+async function removeCover(db: Awaited<ReturnType<typeof createServerClient>>, url: string | null | undefined): Promise<void> {
+  const path = coverPathFromUrl(url)
+  if (path) await db.storage.from('article-images').remove([path])
+}
+
 export async function saveArticle(_: ActionState, form: FormData): Promise<ActionState> {
   await requireAdmin()
   const parsed = parseArticleForm(form)
@@ -39,13 +45,21 @@ export async function saveArticle(_: ActionState, form: FormData): Promise<Actio
   const id = String(form.get('id') ?? '')
   if (id) {
     const oldSlug = String(form.get('old_slug') ?? '')
+    const { data: before } = cover.url ? await db.from('articles').select('cover_image_url').eq('id', id).single() : { data: null }
     const { error } = await db.from('articles').update(row).eq('id', id)
-    if (error) return error.code === '23505' ? duplicate : { message: 'Gagal menyimpan artikel.' }
+    if (error) {
+      await removeCover(db, cover.url)
+      return error.code === '23505' ? duplicate : { message: 'Gagal menyimpan artikel.' }
+    }
+    if (cover.url) await removeCover(db, before?.cover_image_url)
     refresh(row.slug, oldSlug)
     return { message: 'Artikel tersimpan.', ok: true }
   }
   const { data, error } = await db.from('articles').insert(row).select('id').single()
-  if (error) return error.code === '23505' ? duplicate : { message: 'Gagal menyimpan artikel.' }
+  if (error) {
+    await removeCover(db, cover.url)
+    return error.code === '23505' ? duplicate : { message: 'Gagal menyimpan artikel.' }
+  }
   refresh(row.slug)
   redirect(`/admin/articles/${data.id}`)
 }
@@ -53,10 +67,12 @@ export async function saveArticle(_: ActionState, form: FormData): Promise<Actio
 export async function setPublished(id: string, published: boolean): Promise<void> {
   await requireAdmin()
   const db = await createServerClient()
-  const { data: current } = await db.from('articles').select('slug,published_at').eq('id', id).single()
-  await db.from('articles').update({
+  const { data: current, error: readError } = await db.from('articles').select('slug,published_at').eq('id', id).single()
+  if (readError || !current) throw new Error('Artikel tidak ditemukan')
+  const { error } = await db.from('articles').update({
     published,
-    ...(published && !current?.published_at ? { published_at: new Date().toISOString() } : {}),
+    ...(published && !current.published_at ? { published_at: new Date().toISOString() } : {}),
   }).eq('id', id)
-  refresh(current?.slug)
+  if (error) throw new Error('Gagal mengubah status artikel')
+  refresh(current.slug)
 }

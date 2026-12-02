@@ -1,3 +1,4 @@
+import { requireAdmin } from '@/lib/auth'
 import { createServerClient } from '@/lib/supabase/server'
 import { ActionForm } from '@/components/admin/ActionForm'
 import { saveReview, setReviewPublished } from './actions'
@@ -5,6 +6,7 @@ import { saveReview, setReviewPublished } from './actions'
 export const metadata = { title: 'Ulasan · Admin CrideviSPA' }
 
 export default async function ReviewsAdmin() {
+  await requireAdmin()
   const db = await createServerClient()
   const { data: reviews, error } = await db.from('reviews').select('*').order('created_at', { ascending: false })
 

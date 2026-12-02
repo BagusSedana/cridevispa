@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { getArticleBySlug } from '@/lib/articles'
 import { getLang } from '@/lib/i18n'
-import { articleJsonLd, articleUrl } from '@/lib/seo'
+import { articleJsonLd, articleUrl, SITE_URL } from '@/lib/seo'
 import { Markdown } from '@/components/Markdown'
 import { ArticleChrome } from '../ArticleChrome'
 import { t } from '@/content/copy'
@@ -18,8 +18,8 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
   return {
     title: a.title,
     description: a.metaDescription,
-    alternates: { canonical: articleUrl(slug, lang), languages: { 'id-ID': articleUrl(slug, 'id'), 'en-US': articleUrl(slug, 'en') } },
-    openGraph: { type: 'article', title: a.title, description: a.metaDescription, url: articleUrl(slug, lang), images: a.coverImageUrl ? [a.coverImageUrl] : undefined, publishedTime: a.publishedAt ?? undefined, locale: lang === 'en' ? 'en_US' : 'id_ID' },
+    alternates: { canonical: articleUrl(slug, lang), languages: { 'id-ID': articleUrl(slug, 'id'), 'en-US': articleUrl(slug, 'en'), 'x-default': articleUrl(slug, 'id') } },
+    openGraph: { type: 'article', title: a.title, description: a.metaDescription, url: articleUrl(slug, lang), images: [a.coverImageUrl ?? `${SITE_URL}/assets/hero_bali.jpg`], publishedTime: a.publishedAt ?? undefined, locale: lang === 'en' ? 'en_US' : 'id_ID' },
   }
 }
 

@@ -18,3 +18,20 @@ describe.skipIf(!ready)('data access against seeded Supabase', () => {
     expect(await getArticleBySlug('facial-rutin-iklim-tropis-bali', 'id')).toBeNull()
   })
 })
+
+describe.skipIf(!process.env.SUPABASE_SERVICE_ROLE_KEY)('catalog hides unbookable treatments', () => {
+  it('an active treatment without any price is left out (no empty rows or category chips)', async () => {
+    const { createClient } = await import('@supabase/supabase-js')
+    const service = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, { auth: { persistSession: false } })
+    const { data: cat } = await service.from('categories').select('id').eq('key', 'ear').single()
+    const name = `No Price ${Date.now()}`
+    const { data: row } = await service.from('treatments').insert({ category_id: cat!.id, name, is_active: true }).select('id').single()
+    try {
+      const { getCatalog } = await import('@/lib/catalog')
+      const names = (await getCatalog('id')).flatMap(c => c.treatments.map(t => t.name))
+      expect(names).not.toContain(name)
+    } finally {
+      await service.from('treatments').delete().eq('id', row!.id)
+    }
+  })
+})

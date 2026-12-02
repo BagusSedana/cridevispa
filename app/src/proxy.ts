@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server'
 import { createServerClient } from '@supabase/ssr'
+import { buildCsp, createNonce } from '@/lib/csp'
 
 const APP_PRODUCTION_HOST = 'cridevispa-app.vercel.app'
 const PUBLIC_ADMIN_PATHS = ['/admin/login', '/admin/lupa-password', '/admin/reset-password', '/admin/auth']
@@ -14,13 +15,22 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
     const target = new URL(request.nextUrl.pathname + request.nextUrl.search, 'https://www.cridevispa.com')
     return NextResponse.redirect(target, 308)
   }
-  let response = NextResponse.next({ request })
+
+  // Per-request nonce: Next.js reads it from the request's CSP header and stamps it on its scripts.
+  const csp = buildCsp(createNonce(), { isDev: process.env.NODE_ENV === 'development', supabaseUrl: process.env.NEXT_PUBLIC_SUPABASE_URL ?? '' })
+  const next = () => {
+    const headers = new Headers(request.headers) // read after any cookie refresh below, so updated cookies are forwarded
+    headers.set('Content-Security-Policy', csp)
+    return NextResponse.next({ request: { headers } })
+  }
+
+  let response = next()
   const { pathname } = request.nextUrl
   const isAdmin = pathname === '/admin' || pathname.startsWith('/admin/')
   const isPublicAdmin = PUBLIC_ADMIN_PATHS.some(p => pathname === p || pathname.startsWith(p + '/'))
 
   if (isAdmin && !isPublicAdmin) {
-    // Optimistic check only; every admin page and action still calls requireAdmin() on the server.
+    // Optimistic check only; the panel layout, every admin page and every server action also call requireAdmin().
     if (!hasSessionCookie(request)) {
       response = NextResponse.redirect(new URL('/admin/login', request.url))
     } else {
@@ -29,7 +39,7 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
           getAll: () => request.cookies.getAll(),
           setAll: (list) => {
             list.forEach(({ name, value }) => request.cookies.set(name, value))
-            response = NextResponse.next({ request })
+            response = next()
             list.forEach(({ name, value, options }) => response.cookies.set(name, value, options))
           },
         },
@@ -39,6 +49,7 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
     }
   }
 
+  response.headers.set('Content-Security-Policy', csp)
   // Public pages stay indexable: www proxies to this app's *.vercel.app host, and canonical tags point to www.
   if (isAdmin) response.headers.set('X-Robots-Tag', 'noindex')
   return response

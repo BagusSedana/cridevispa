@@ -5,6 +5,9 @@ import { buildWaMessage, buildWaUrl } from '@/lib/booking/whatsapp'
 import { allowRequest } from '@/lib/booking/rate-limit'
 import { durationLabel } from '@/lib/catalog'
 
+const PHONE_LIMIT = 3
+const PHONE_WINDOW_MS = 10 * 60_000
+
 const bad = (error: string, field?: string) => NextResponse.json({ error, field }, { status: 400 })
 
 export async function POST(request: Request): Promise<Response> {
@@ -25,7 +28,13 @@ export async function POST(request: Request): Promise<Response> {
   if (!isBookableSlot(input.date, input.time)) return bad('Tanggal/jam tidak tersedia (buka 07:00–22:00 WITA).', 'date')
 
   const db = createServiceClient()
-  const ids = [...new Set(input.items.map(i => i.treatmentPriceId))]
+  // Second, instance-independent limit: the in-memory IP limit resets per serverless instance, the database does not.
+  const since = new Date(Date.now() - PHONE_WINDOW_MS).toISOString()
+  const { count: recent, error: countError } = await db.from('bookings').select('id', { count: 'exact', head: true }).eq('phone', phone).gte('created_at', since)
+  if (countError) return NextResponse.json({ error: 'Server sedang bermasalah.' }, { status: 500 })
+  if ((recent ?? 0) >= PHONE_LIMIT) return NextResponse.json({ error: 'Terlalu banyak booking dari nomor ini. Silakan lanjut via WhatsApp.' }, { status: 429 })
+
+  const ids =[...new Set(input.items.map(i => i.treatmentPriceId))]
   const { data: prices, error } = await db
     .from('treatment_prices')
     .select('id,duration_minutes,duration_label_id,duration_label_en,price_idr,treatments!inner(name,is_active)')

@@ -64,3 +64,13 @@ export function parseArticleForm(f: FormData): Parsed<ArticleInput> {
     meta_description_id: orNull(text(f, 'meta_description_id')), meta_description_en: orNull(text(f, 'meta_description_en')),
   } }
 }
+
+/** "https://…/storage/v1/object/public/article-images/covers/x.jpg" → "covers/x.jpg"; anything else (external URL, other bucket) → null. */
+export function coverPathFromUrl(url: string | null | undefined): string | null {
+  const marker = '/storage/v1/object/public/article-images/'
+  if (!url) return null
+  const i = url.indexOf(marker)
+  if (i < 0) return null
+  const path = decodeURIComponent(url.slice(i + marker.length).split('?')[0])
+  return /^covers\/[\w.-]+$/.test(path) ? path : null
+}

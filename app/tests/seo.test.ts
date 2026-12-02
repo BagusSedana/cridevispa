@@ -59,3 +59,10 @@ describe('Search Console file', () => {
     expect(rules).toEqual(expect.arrayContaining([{ source: '/google0a6bca9b0fd31cf8.html', destination: '/google-verification' }]))
   })
 })
+
+describe.skipIf(!ready)('phase 4 hreflang', () => {
+  it('every sitemap entry carries id/en alternates and x-default', async () => {
+    const { default: sitemap } = await import('../src/app/sitemap')
+    for (const e of await sitemap()) expect(Object.keys(e.alternates?.languages ?? {})).toEqual(expect.arrayContaining(['id-ID', 'en-US', 'x-default']))
+  })
+})

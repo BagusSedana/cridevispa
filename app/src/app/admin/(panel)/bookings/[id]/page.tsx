@@ -1,3 +1,4 @@
+import { requireAdmin } from '@/lib/auth'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { createServerClient } from '@/lib/supabase/server'
@@ -11,6 +12,7 @@ export const metadata = { title: 'Detail Booking · Admin CrideviSPA' }
 type Item = { name: string; durationLabel: string; priceIdr: number }
 
 export default async function BookingDetail({ params }: { params: Promise<{ id: string }> }) {
+  await requireAdmin()
   const { id } = await params
   const db = await createServerClient()
   const { data: b } = await db.from('bookings').select('*').eq('id', id).maybeSingle()

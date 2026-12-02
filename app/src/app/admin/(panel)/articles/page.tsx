@@ -1,3 +1,4 @@
+import { requireAdmin } from '@/lib/auth'
 import Link from 'next/link'
 import { createServerClient } from '@/lib/supabase/server'
 import { formatDateTimeId } from '@/lib/booking/labels'
@@ -6,6 +7,7 @@ import { setPublished } from './actions'
 export const metadata = { title: 'Artikel · Admin CrideviSPA' }
 
 export default async function ArticlesPage() {
+  await requireAdmin()
   const db = await createServerClient()
   const { data: articles } = await db.from('articles').select('id,slug,title_id,published,updated_at,body_id,body_en').order('updated_at', { ascending: false })
 

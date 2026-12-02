@@ -44,3 +44,18 @@ describe('parseArticleForm', () => {
   })
   it('requires the Indonesian title', () => expect(parseArticleForm(fd({ title_id: '' }))).toEqual({ ok: false, error: 'Judul (Indonesia) wajib diisi.' }))
 })
+
+import { coverPathFromUrl } from './validate'
+describe('coverPathFromUrl', () => {
+  const base = 'https://xvgngrmjfqqazeijmylx.supabase.co/storage/v1/object/public/article-images/'
+  it('extracts our cover path', () => expect(coverPathFromUrl(`${base}covers/1-ab.jpg`)).toBe('covers/1-ab.jpg'))
+  it('ignores external URLs and other buckets', () => {
+    expect(coverPathFromUrl('https://example.com/a.jpg')).toBeNull()
+    expect(coverPathFromUrl('https://x.supabase.co/storage/v1/object/public/other/covers/a.jpg')).toBeNull()
+  })
+  it('refuses path traversal and nested paths', () => {
+    expect(coverPathFromUrl(`${base}covers/../secret.jpg`)).toBeNull()
+    expect(coverPathFromUrl(`${base}other/a.jpg`)).toBeNull()
+  })
+  it('handles empty values', () => expect(coverPathFromUrl(null)).toBeNull())
+})

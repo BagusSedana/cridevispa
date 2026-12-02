@@ -1,3 +1,4 @@
+import { requireAdmin } from '@/lib/auth'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { createServerClient } from '@/lib/supabase/server'
@@ -10,6 +11,7 @@ export const metadata = { title: 'Edit Artikel · Admin CrideviSPA' }
 type Row = Record<string, string | boolean | null>
 
 export default async function EditArticle({ params }: { params: Promise<{ id: string }> }) {
+  await requireAdmin()
   const { id } = await params
   let a: Row = {}
   if (id !== 'new') {

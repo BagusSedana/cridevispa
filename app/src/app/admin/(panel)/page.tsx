@@ -1,3 +1,4 @@
+import { requireAdmin } from '@/lib/auth'
 import Link from 'next/link'
 import { createServerClient } from '@/lib/supabase/server'
 import { formatRupiah } from '@/lib/price'
@@ -9,6 +10,7 @@ export const metadata = { title: 'Booking · Admin CrideviSPA' }
 type Search = { status?: string; from?: string; to?: string }
 
 export default async function BookingsPage({ searchParams }: { searchParams: Promise<Search> }) {
+  await requireAdmin()
   const { status, from, to } = await searchParams
   const db = await createServerClient()
   let query = db.from('bookings')

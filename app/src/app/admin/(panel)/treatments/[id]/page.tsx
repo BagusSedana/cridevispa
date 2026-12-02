@@ -1,3 +1,4 @@
+import { requireAdmin } from '@/lib/auth'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { createServerClient } from '@/lib/supabase/server'
@@ -24,6 +25,7 @@ function PriceFields({ treatmentId, price }: { treatmentId: string; price?: Pric
 }
 
 export default async function EditTreatment({ params }: { params: Promise<{ id: string }> }) {
+  await requireAdmin()
   const { id } = await params
   const db = await createServerClient()
   const [{ data: t }, { data: categories }] = await Promise.all([

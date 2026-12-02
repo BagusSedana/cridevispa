@@ -64,6 +64,19 @@ describe.skipIf(!ready)('POST /api/bookings', () => {
     for (let i = 0; i < 5; i++) expect((await call(bad, '10.9.9.9')).status).toBe(400)
     expect((await call(bad, '10.9.9.9')).status).toBe(429)
   })
+  it('rejects impossible dates and times with 400 (not a database 500)', async () => {
+    const d = await call(body({ date: '2030-02-31' }))
+    expect(d.status).toBe(400)
+    expect((await d.json()).field).toBe('date')
+    expect((await call(body({ time: '10:75' }))).status).toBe(400)
+  })
+  it('limits bookings per phone across server instances (database count)', async () => {
+    const phone = '6289900000001'
+    const rows = Array.from({ length: 3 }, () => ({ name: marker, phone, booking_date: '2030-01-01', booking_time: '10:00', items: [], total_idr: 0 }))
+    await db.from('bookings').insert(rows)
+    const res = await call(body({ phone: '+62 899-0000-0001' }), '10.7.7.7')
+    expect(res.status).toBe(429)
+  })
   it('rejects invalid JSON', async () => {
     const res = await POST(new Request('http://localhost/api/bookings', { method: 'POST', body: '{not json' }))
     expect(res.status).toBe(400)

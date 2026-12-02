@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import { getPublishedArticles } from '@/lib/articles'
 import { getLang } from '@/lib/i18n'
-import { SITE_URL } from '@/lib/seo'
+import { pageMetadata } from '@/lib/metadata'
 import { ArticleChrome } from './ArticleChrome'
 import { t } from '@/content/copy'
 import { withLang } from '@/lib/links'
@@ -10,11 +10,8 @@ type Props = { searchParams: Promise<Record<string, string | string[] | undefine
 
 export async function generateMetadata({ searchParams }: Props): Promise<Metadata> {
   const lang = getLang(await searchParams)
-  return {
-    title: lang === 'en' ? 'Wellness Articles' : 'Artikel Wellness',
-    description: lang === 'en' ? 'Tips on massage, skincare and relaxation from CrideviSPA, Bali.' : 'Tips pijat, perawatan kulit dan relaksasi dari CrideviSPA, Bali.',
-    alternates: { canonical: lang === "en" ? `${SITE_URL}/artikel?lang=en` : `${SITE_URL}/artikel`, languages: { 'id-ID': `${SITE_URL}/artikel`, 'en-US': `${SITE_URL}/artikel?lang=en` } },
-  }
+  const c = t(lang).articles
+  return pageMetadata({ path: '/artikel', lang, title: c.pageTitle, description: c.pageDesc, image: '/assets/wellness_split.jpg' })
 }
 
 export default async function ArticlesIndex({ searchParams }: Props) {

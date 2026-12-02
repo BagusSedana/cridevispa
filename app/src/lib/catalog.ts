@@ -23,7 +23,7 @@ export async function getCatalog(lang: Lang): Promise<CategoryWithTreatments[]> 
         id: p.id, durationMinutes: p.duration_minutes, priceIdr: p.price_idr,
         durationLabel: durationLabel(p.duration_minutes, p.duration_label_id, p.duration_label_en, lang),
       })),
-    })),
+    })).filter(t => t.prices.length > 0), // a treatment without a price can't be booked; hiding it also hides empty category chips
   })).filter(c => c.treatments.length > 0)
 }
 
