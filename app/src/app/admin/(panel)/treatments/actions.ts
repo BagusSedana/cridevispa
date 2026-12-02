@@ -3,7 +3,7 @@ import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { requireAdmin } from '@/lib/auth'
 import { createServerClient } from '@/lib/supabase/server'
-import { parsePriceForm, parseTreatmentForm } from '@/lib/admin/validate'
+import { coverPathFromUrl, parsePriceForm, parseTreatmentForm, validateCoverFile } from '@/lib/admin/validate'
 
 export type ActionState = { message: string; ok?: boolean } | null
 
@@ -13,20 +13,54 @@ function refreshPublic(treatmentId?: string) {
   if (treatmentId) revalidatePath(`/admin/treatments/${treatmentId}`)
 }
 
+type Db = Awaited<ReturnType<typeof createServerClient>>
+
+/** Upload the optional 'photo' file to the article-images bucket under treatments/. Admin-only reference photo. */
+async function uploadPhoto(db: Db, form: FormData): Promise<{ url?: string; error?: string }> {
+  const file = form.get('photo')
+  if (!(file instanceof File) || file.size === 0) return {}
+  const problem = validateCoverFile(file)
+  if (problem) return { error: problem }
+  const ext = file.type === 'image/png' ? 'png' : file.type === 'image/webp' ? 'webp' : 'jpg'
+  const path = `treatments/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`
+  const { error } = await db.storage.from('article-images').upload(path, file, { contentType: file.type })
+  if (error) return { error: 'Upload foto gagal.' }
+  return { url: db.storage.from('article-images').getPublicUrl(path).data.publicUrl }
+}
+
+/** Delete a photo we uploaded; failures are ignored (an orphaned file is harmless). */
+async function removePhoto(db: Db, url: string | null | undefined): Promise<void> {
+  const path = coverPathFromUrl(url)
+  if (path) await db.storage.from('article-images').remove([path])
+}
+
 export async function saveTreatment(_: ActionState, form: FormData): Promise<ActionState> {
   await requireAdmin()
   const parsed = parseTreatmentForm(form)
   if (!parsed.ok) return { message: parsed.error }
   const id = String(form.get('id') ?? '')
   const db = await createServerClient()
+  const photo = await uploadPhoto(db, form)
+  if (photo.error) return { message: photo.error }
+  const removeOld = form.get('remove_photo') === 'on'
+  const duplicate = { message: 'Nama ini sudah dipakai di kategori yang sama.' }
   if (id) {
-    const { error } = await db.from('treatments').update(parsed.data).eq('id', id)
-    if (error) return { message: error.code === '23505' ? 'Nama ini sudah dipakai di kategori yang sama.' : 'Gagal menyimpan.' }
+    const { data: before } = photo.url || removeOld ? await db.from('treatments').select('image_url').eq('id', id).single() : { data: null }
+    const row = { ...parsed.data, ...(photo.url ? { image_url: photo.url } : removeOld ? { image_url: null } : {}) }
+    const { error } = await db.from('treatments').update(row).eq('id', id)
+    if (error) {
+      await removePhoto(db, photo.url)
+      return error.code === '23505' ? duplicate : { message: 'Gagal menyimpan.' }
+    }
+    if (photo.url || removeOld) await removePhoto(db, before?.image_url)
     refreshPublic(id)
     return { message: 'Tersimpan.', ok: true }
   }
-  const { data, error } = await db.from('treatments').insert({ ...parsed.data, sort_order: 999 }).select('id').single()
-  if (error) return { message: error.code === '23505' ? 'Nama ini sudah dipakai di kategori yang sama.' : 'Gagal menyimpan.' }
+  const { data, error } = await db.from('treatments').insert({ ...parsed.data, image_url: photo.url ?? null, sort_order: 999 }).select('id').single()
+  if (error) {
+    await removePhoto(db, photo.url)
+    return error.code === '23505' ? duplicate : { message: 'Gagal menyimpan.' }
+  }
   refreshPublic(data.id)
   redirect(`/admin/treatments/${data.id}`)
 }

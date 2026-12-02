@@ -59,3 +59,8 @@ describe('coverPathFromUrl', () => {
   })
   it('handles empty values', () => expect(coverPathFromUrl(null)).toBeNull())
 })
+
+describe('coverPathFromUrl (treatment photos)', () => {
+  const base = 'https://xvgngrmjfqqazeijmylx.supabase.co/storage/v1/object/public/article-images/'
+  it('accepts treatment photo paths', () => expect(coverPathFromUrl(`${base}treatments/1-ab.webp`)).toBe('treatments/1-ab.webp'))
+})

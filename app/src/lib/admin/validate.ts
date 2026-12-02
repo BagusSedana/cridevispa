@@ -49,6 +49,7 @@ export type ArticleInput = {
   slug: string; title_id: string; title_en: string; excerpt_id: string; excerpt_en: string
   body_id: string; body_en: string; category: string | null; author: string
   meta_description_id: string | null; meta_description_en: string | null
+  focus_keyword: string | null
 }
 
 export function parseArticleForm(f: FormData): Parsed<ArticleInput> {
@@ -62,15 +63,16 @@ export function parseArticleForm(f: FormData): Parsed<ArticleInput> {
     body_id: String(f.get('body_id') ?? ''), body_en: String(f.get('body_en') ?? ''),
     category: orNull(text(f, 'category')), author: text(f, 'author') || 'CrideviSPA Team',
     meta_description_id: orNull(text(f, 'meta_description_id')), meta_description_en: orNull(text(f, 'meta_description_en')),
+    focus_keyword: orNull(text(f, 'focus_keyword').slice(0, 80)),
   } }
 }
 
-/** "https://…/storage/v1/object/public/article-images/covers/x.jpg" → "covers/x.jpg"; anything else (external URL, other bucket) → null. */
+/** "https://…/storage/v1/object/public/article-images/covers/x.jpg" → "covers/x.jpg" (also treatments/ photos); anything else (external URL, other bucket or folder) → null. */
 export function coverPathFromUrl(url: string | null | undefined): string | null {
   const marker = '/storage/v1/object/public/article-images/'
   if (!url) return null
   const i = url.indexOf(marker)
   if (i < 0) return null
   const path = decodeURIComponent(url.slice(i + marker.length).split('?')[0])
-  return /^covers\/[\w.-]+$/.test(path) ? path : null
+  return /^(covers|treatments)\/[\w.-]+$/.test(path) ? path : null
 }

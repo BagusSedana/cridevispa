@@ -15,7 +15,7 @@ export default async function TreatmentsPage() {
   const db = await createServerClient()
   const { data: categories } = await db
     .from('categories')
-    .select('id,name_id,sort_order,treatments(id,name,is_active,sort_order,treatment_prices(id,duration_minutes,duration_label_id,duration_label_en,price_idr,sort_order))')
+    .select('id,name_id,sort_order,treatments(id,name,is_active,sort_order,image_url,treatment_prices(id,duration_minutes,duration_label_id,duration_label_en,price_idr,sort_order))')
     .order('sort_order')
   const cats = categories ?? []
 
@@ -38,11 +38,18 @@ export default async function TreatmentsPage() {
                   {list.map((t, i) => (
                     <tr key={t.id}>
                       <td>
-                        <Link href={`/admin/treatments/${t.id}`}><strong>{t.name}</strong></Link>
-                        {!t.is_active && <> <span className="badge">Disembunyikan</span></>}
-                        <div className="muted">
-                          {[...(t.treatment_prices ?? [])].sort((a, b) => a.sort_order - b.sort_order)
-                            .map(p => `${durationLabel(p.duration_minutes, p.duration_label_id, p.duration_label_en, 'id')}: ${formatRupiah(p.price_idr)}`).join(' · ') || 'Belum ada harga'}
+                        <div className="adm-treat">
+                          {t.image_url
+                            ? <img className="adm-thumb" src={t.image_url} alt="" loading="lazy" />
+                            : <Link className="adm-thumb" href={`/admin/treatments/${t.id}`} title="Tambah foto">+ foto</Link>}
+                          <div>
+                            <Link href={`/admin/treatments/${t.id}`}><strong>{t.name}</strong></Link>
+                            {!t.is_active && <> <span className="badge">Disembunyikan</span></>}
+                            <div className="muted">
+                              {[...(t.treatment_prices ?? [])].sort((a, b) => a.sort_order - b.sort_order)
+                                .map(p => `${durationLabel(p.duration_minutes, p.duration_label_id, p.duration_label_en, 'id')}: ${formatRupiah(p.price_idr)}`).join(' · ') || 'Belum ada harga'}
+                            </div>
+                          </div>
                         </div>
                       </td>
                       <td style={{ whiteSpace: 'nowrap', textAlign: 'right' }}>

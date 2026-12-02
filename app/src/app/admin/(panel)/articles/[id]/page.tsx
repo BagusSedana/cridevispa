@@ -4,6 +4,7 @@ import { PageHeader } from '@/components/admin/PageHeader'
 import { createServerClient } from '@/lib/supabase/server'
 import { ActionForm } from '@/components/admin/ActionForm'
 import { MarkdownField } from '../MarkdownField'
+import { SeoAssistant } from '../SeoAssistant'
 import { saveArticle } from '../actions'
 
 export const metadata = { title: 'Edit Artikel · Admin CrideviSPA' }
@@ -34,6 +35,7 @@ export default async function EditArticle({ params }: { params: Promise<{ id: st
 
       <ActionForm action={saveArticle} submitLabel={id === 'new' ? 'Simpan draft' : 'Simpan perubahan'}>
         {id !== 'new' && <><input type="hidden" name="id" value={id} /><input type="hidden" name="old_slug" value={v('slug')} /></>}
+        <SeoAssistant defaultKeyword={v('focus_keyword')} hasCover={!!v('cover_image_url')} />
         <section className="panel grid2">
           <div><label htmlFor="title_id">Judul (Indonesia)</label><input id="title_id" name="title_id" defaultValue={v('title_id')} required maxLength={160} /></div>
           <div><label htmlFor="title_en">Judul (English)</label><input id="title_en" name="title_en" defaultValue={v('title_en')} maxLength={160} /></div>
