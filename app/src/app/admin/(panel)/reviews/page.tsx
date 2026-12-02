@@ -2,6 +2,7 @@ import { requireAdmin } from '@/lib/auth'
 import { createServerClient } from '@/lib/supabase/server'
 import { ActionForm } from '@/components/admin/ActionForm'
 import { saveReview, setReviewPublished } from './actions'
+import { PageHeader } from '@/components/admin/PageHeader'
 
 export const metadata = { title: 'Ulasan · Admin CrideviSPA' }
 
@@ -12,8 +13,10 @@ export default async function ReviewsAdmin() {
 
   return (
     <>
-      <h1>Ulasan Tamu</h1>
-      <p className="muted">Masukkan hanya ulasan asli dari tamu (misalnya dari chat WhatsApp atau Google), dengan izin mereka. Bagian ulasan di website tersembunyi otomatis selama belum ada ulasan yang ditampilkan.</p>
+      <PageHeader
+        title="Ulasan Tamu"
+        description="Masukkan hanya ulasan asli dari tamu (misalnya dari chat WhatsApp atau Google), dengan izin mereka. Bagian ulasan di website tersembunyi otomatis selama belum ada ulasan yang ditampilkan."
+      />
       {error && <p className="msg msg-err">Tabel ulasan belum dibuat. Jalankan SQL migrasi 004 di Supabase.</p>}
 
       <section className="panel">
@@ -40,7 +43,7 @@ export default async function ReviewsAdmin() {
             <tbody>
               {reviews.map(r => (
                 <tr key={r.id}>
-                  <td><strong>{r.name}</strong><div className="muted">{[r.origin, r.treatment].filter(Boolean).join(' · ')}</div><div>{'★'.repeat(r.rating)}</div></td>
+                  <td><strong>{r.name}</strong><div className="muted">{[r.origin, r.treatment].filter(Boolean).join(' · ')}</div><div className="stars">{'★'.repeat(r.rating)}</div></td>
                   <td>
                     {r.text_id || r.text_en}
                     <details style={{ marginTop: 8 }}>
@@ -60,7 +63,7 @@ export default async function ReviewsAdmin() {
                   </td>
                   <td>
                     <form action={setReviewPublished.bind(null, r.id, !r.published)}>
-                      <span className={`badge ${r.published ? '' : 'badge-new'}`}>{r.published ? 'Tampil' : 'Disembunyikan'}</span>{' '}
+                      <span className={`badge ${r.published ? 'badge-confirmed' : 'badge-done'}`}>{r.published ? 'Tampil' : 'Disembunyikan'}</span>{' '}
                       <button className="btn-light" type="submit">{r.published ? 'Sembunyikan' : 'Tampilkan'}</button>
                     </form>
                   </td>

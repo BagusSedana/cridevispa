@@ -5,6 +5,7 @@ import { formatRupiah } from '@/lib/price'
 import { durationLabel } from '@/lib/catalog'
 import { ActionForm } from '@/components/admin/ActionForm'
 import { TreatmentFields } from './TreatmentFields'
+import { PageHeader } from '@/components/admin/PageHeader'
 import { moveTreatment, saveTreatment, setTreatmentActive } from './actions'
 
 export const metadata = { title: 'Treatment & Harga · Admin CrideviSPA' }
@@ -20,8 +21,10 @@ export default async function TreatmentsPage() {
 
   return (
     <>
-      <h1>Treatment &amp; Harga</h1>
-      <p className="muted">Perubahan langsung tampil di website. Treatment yang disembunyikan tidak tampil ke pengunjung.</p>
+      <PageHeader
+        title="Treatment & Harga"
+        description="Perubahan langsung tampil di website. Treatment yang disembunyikan tidak tampil ke pengunjung."
+      />
 
       {cats.map(c => {
         const list = [...(c.treatments ?? [])].sort((a, b) => a.sort_order - b.sort_order || a.name.localeCompare(b.name))

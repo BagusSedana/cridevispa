@@ -1,6 +1,6 @@
 import { requireAdmin } from '@/lib/auth'
-import Link from 'next/link'
 import { notFound } from 'next/navigation'
+import { PageHeader } from '@/components/admin/PageHeader'
 import { createServerClient } from '@/lib/supabase/server'
 import { formatRupiah } from '@/lib/price'
 import { BOOKING_STATUSES, type BookingStatus } from '@/lib/types'
@@ -31,9 +31,12 @@ export default async function BookingDetail({ params }: { params: Promise<{ id: 
 
   return (
     <>
-      <p><Link href="/admin">← Semua booking</Link></p>
-      <h1>{b.name}</h1>
-      <p className="muted">Masuk {formatDateTimeId(b.created_at)} · Bahasa {b.lang === 'en' ? 'Inggris' : 'Indonesia'}</p>
+      <PageHeader
+        back={{ href: '/admin', label: 'Semua booking' }}
+        title={b.name}
+        description={<>Masuk {formatDateTimeId(b.created_at)} · Bahasa {b.lang === 'en' ? 'Inggris' : 'Indonesia'}</>}
+        actions={<span className={`badge badge-${b.status}`}>{STATUS_LABEL[b.status as BookingStatus]}</span>}
+      />
 
       <div className="grid2">
         <section className="panel">
@@ -54,6 +57,7 @@ export default async function BookingDetail({ params }: { params: Promise<{ id: 
       </div>
 
       <section className="panel">
+        <h2>Kelola</h2>
         <form action={setStatus} className="row">
           <div>
             <label htmlFor="status">Status</label>

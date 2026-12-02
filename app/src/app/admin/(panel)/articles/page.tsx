@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { createServerClient } from '@/lib/supabase/server'
 import { formatDateTimeId } from '@/lib/booking/labels'
 import { setPublished } from './actions'
+import { PageHeader } from '@/components/admin/PageHeader'
 
 export const metadata = { title: 'Artikel · Admin CrideviSPA' }
 
@@ -13,11 +14,12 @@ export default async function ArticlesPage() {
 
   return (
     <>
-      <div className="row" style={{ justifyContent: 'space-between' }}>
-        <h1>Artikel</h1>
-        <Link className="btn" href="/admin/articles/new">+ Artikel baru</Link>
-      </div>
-      {!articles?.length && <p className="panel muted">Belum ada artikel.</p>}
+      <PageHeader
+        title="Artikel"
+        description="Artikel membantu website ditemukan di Google. Draft belum terlihat pengunjung sampai diterbitkan."
+        actions={<Link className="btn" href="/admin/articles/new">+ Artikel baru</Link>}
+      />
+      {!articles?.length && <div className="panel empty">Belum ada artikel.</div>}
       {!!articles?.length && (
         <div className="table-wrap">
           <table>
@@ -30,7 +32,7 @@ export default async function ArticlesPage() {
                   <td className="muted">{formatDateTimeId(a.updated_at)}</td>
                   <td>
                     <form action={setPublished.bind(null, a.id, !a.published)}>
-                      <span className={`badge ${a.published ? '' : 'badge-new'}`}>{a.published ? 'Terbit' : 'Draft'}</span>{' '}
+                      <span className={`badge ${a.published ? 'badge-confirmed' : 'badge-new'}`}>{a.published ? 'Terbit' : 'Draft'}</span>{' '}
                       <button className="btn-light" type="submit">{a.published ? 'Jadikan draft' : 'Terbitkan'}</button>
                     </form>
                   </td>

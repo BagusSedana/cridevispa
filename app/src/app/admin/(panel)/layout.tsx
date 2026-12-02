@@ -1,26 +1,44 @@
 import Link from 'next/link'
 import '../admin.css'
 import { requireAdmin } from '@/lib/auth'
+import { AdminNav } from '@/components/admin/AdminNav'
 import { signOut } from '../(auth)/actions'
 
 export const metadata = { title: 'Admin CrideviSPA', robots: { index: false, follow: false } }
 export const dynamic = 'force-dynamic'
 
+function Brand() {
+  return (
+    <Link href="/admin" className="adm-brand">
+      <span className="adm-mono" aria-hidden="true">C</span>
+      <span><span className="adm-brand-name">CrideviSPA</span><span className="adm-brand-sub">Admin</span></span>
+    </Link>
+  )
+}
+
 export default async function PanelLayout({ children }: { children: React.ReactNode }) {
   await requireAdmin()
   return (
     <div className="adm">
-      <header className="adm-top">
-        <strong>CrideviSPA Admin</strong>
-        <nav aria-label="Menu admin">
-          <Link href="/admin">Booking</Link>
-          <Link href="/admin/treatments">Treatment &amp; Harga</Link>
-          <Link href="/admin/articles">Artikel</Link>
-          <Link href="/admin/reviews">Ulasan</Link>
-        </nav>
-        <form action={signOut}><button className="btn-light" type="submit">Keluar</button></form>
-      </header>
-      <main className="adm-main">{children}</main>
+      <div className="adm-shell">
+        <aside className="adm-side">
+          <Brand />
+          <AdminNav variant="side" />
+          <div className="adm-side-foot">
+            <a href="/" target="_blank" rel="noopener noreferrer">Lihat website ↗</a>
+            <form action={signOut}><button type="submit">Keluar</button></form>
+          </div>
+        </aside>
+
+        <div className="adm-content">
+          <header className="adm-mtop">
+            <Brand />
+            <form action={signOut}><button type="submit">Keluar</button></form>
+          </header>
+          <main className="adm-main">{children}</main>
+          <AdminNav variant="bottom" />
+        </div>
+      </div>
     </div>
   )
 }

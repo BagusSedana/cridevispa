@@ -8,7 +8,8 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   const { error } = await searchParams
   return (
     <>
-      <h1>Admin CrideviSPA</h1>
+      <h1>Selamat datang</h1>
+      <p className="muted">Masuk untuk mengelola booking, treatment, dan artikel.</p>
       {error === 'forbidden' && <p className="msg msg-err">Akun ini tidak punya akses admin.</p>}
       <AuthForm action={signIn} submitLabel="Masuk">
         <label htmlFor="email">Email</label>

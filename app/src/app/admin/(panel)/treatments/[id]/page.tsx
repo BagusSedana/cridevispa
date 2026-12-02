@@ -1,6 +1,6 @@
 import { requireAdmin } from '@/lib/auth'
-import Link from 'next/link'
 import { notFound } from 'next/navigation'
+import { PageHeader } from '@/components/admin/PageHeader'
 import { createServerClient } from '@/lib/supabase/server'
 import { ActionForm } from '@/components/admin/ActionForm'
 import { TreatmentFields } from '../TreatmentFields'
@@ -37,8 +37,7 @@ export default async function EditTreatment({ params }: { params: Promise<{ id: 
 
   return (
     <>
-      <p><Link href="/admin/treatments">← Semua treatment</Link></p>
-      <h1>{t.name}</h1>
+      <PageHeader back={{ href: '/admin/treatments', label: 'Semua treatment' }} title={t.name} />
 
       <section className="panel">
         <h2>Detail</h2>

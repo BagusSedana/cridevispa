@@ -1,6 +1,6 @@
 import { requireAdmin } from '@/lib/auth'
-import Link from 'next/link'
 import { notFound } from 'next/navigation'
+import { PageHeader } from '@/components/admin/PageHeader'
 import { createServerClient } from '@/lib/supabase/server'
 import { ActionForm } from '@/components/admin/ActionForm'
 import { MarkdownField } from '../MarkdownField'
@@ -24,13 +24,13 @@ export default async function EditArticle({ params }: { params: Promise<{ id: st
 
   return (
     <>
-      <p><Link href="/admin/articles">← Semua artikel</Link></p>
-      <h1>{id === 'new' ? 'Artikel baru' : v('title_id')}</h1>
-      {id !== 'new' && (
-        <p className="muted">
-          {a.published ? <>Terbit · <a href={`/artikel/${v('slug')}`} target="_blank" rel="noopener noreferrer">Lihat di website</a></> : 'Draft — belum terlihat pengunjung. Terbitkan dari daftar artikel.'}
-        </p>
-      )}
+      <PageHeader
+        back={{ href: '/admin/articles', label: 'Semua artikel' }}
+        title={id === 'new' ? 'Artikel baru' : v('title_id')}
+        description={id !== 'new' && (a.published
+          ? <>Terbit · <a href={`/artikel/${v('slug')}`} target="_blank" rel="noopener noreferrer">Lihat di website ↗</a></>
+          : 'Draft — belum terlihat pengunjung. Terbitkan dari daftar artikel.')}
+      />
 
       <ActionForm action={saveArticle} submitLabel={id === 'new' ? 'Simpan draft' : 'Simpan perubahan'}>
         {id !== 'new' && <><input type="hidden" name="id" value={id} /><input type="hidden" name="old_slug" value={v('slug')} /></>}
